@@ -1,3 +1,6 @@
+import java.util.ArrayList;
+import java.util.List;
+
 public class Validator {
   private static final double[] CORRECT_X = {-2, -1.5, -1, -0.5, 0, 0.5, 1, 1.5, 2};
   private static final double[] CORRECT_R = {1, 2, 3, 4, 5};
@@ -21,12 +24,22 @@ public class Validator {
     return y;
   }
 
-  public double validateR(String raw) {
-    double r = parseNumber(raw, "R");
-    if (!contains(CORRECT_R, r)) {
-      throw new IllegalArgumentException("R должен быть одним из: 1, 2, 3, 4, 5");
+  public List<Double> validateR(List<String> raws) {
+    if (raws == null) {
+      throw new IllegalArgumentException("Не передан параметр R");
     }
-    return r;
+    List<Double> rs = new ArrayList<>();
+    for (String raw : raws) {
+      double r = parseNumber(raw, "R");
+      if (!contains(CORRECT_R, r)) {
+        throw new IllegalArgumentException("R должен быть одним из: 1, 2, 3, 4, 5");
+      }
+      if (rs.contains(r)) {
+        throw new IllegalArgumentException("Значения R не должны повторяться");
+      }
+      rs.add(r);
+    }
+    return rs;
   }
 
   private double parseNumber(String raw, String name) {

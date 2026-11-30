@@ -13,6 +13,7 @@ const resultTableBody = document.getElementById('resultTableBody')
 const centerX = canvas.width / 2
 const centerY = canvas.height / 2
 const blueCol = '#4671f1'
+const areaAlpha = 0.15
 
 const errorX = document.getElementById('errorX')
 const errorY = document.getElementById('errorY')
@@ -32,12 +33,22 @@ function getCheckedValue(name) {
 	return checked[0].value
 }
 
-function getCorrectR() {
-	const r = getCheckedValue('r')
-	if (r === null || !correctR.includes(r)) {
-		return 5
+function getCheckedValues(name) {
+	const values = []
+	for (const element of document.querySelectorAll(`input[name="${name}"]:checked`)) {
+		values.push(element.value)
 	}
-	return parseFloat(r)
+	return values
+}
+
+function getCorrectRs() {
+	const rs = []
+	for (const r of getCheckedValues('r')) {
+		if (correctR.includes(r)) {
+			rs.push(parseFloat(r))
+		}
+	}
+	return rs
 }
 
 function XtoCanvas(x, R) {
@@ -48,30 +59,63 @@ function YtoCanvas(y, R) {
 	return centerY - y * pxPerWidthR(R)
 }
 
+function drawArea(r, scale) {
+	ctx.beginPath()
+	ctx.moveTo(centerX, centerY)
+	ctx.arc(centerX, centerY, r * scale, 1.5 * Math.PI, 2 * Math.PI)
+	ctx.closePath()
+
+	ctx.rect(centerX - (r / 2) * scale, centerY - r * scale, (r / 2) * scale, r * scale)
+
+	ctx.moveTo(centerX, centerY)
+	ctx.lineTo(centerX - (r / 2) * scale, centerY)
+	ctx.lineTo(centerX, centerY + r * scale)
+	ctx.closePath()
+
+	ctx.globalAlpha = areaAlpha
+	ctx.fill()
+	ctx.globalAlpha = 1
+	ctx.stroke()
+}
+
+function drawMarks(value, label, scale) {
+	const d = value * scale
+	const lineSize = 5
+
+	ctx.fillText(`${label}`, centerX + 4, centerY - d)
+	ctx.fillText(`-${label}`, centerX + 4, centerY + d)
+	ctx.fillText(`${label}`, centerX + d, centerY - 10)
+	ctx.fillText(`-${label}`, centerX - d, centerY - 10)
+
+	ctx.beginPath()
+	ctx.moveTo(centerX - lineSize, centerY - d)
+	ctx.lineTo(centerX + lineSize, centerY - d)
+	ctx.moveTo(centerX - lineSize, centerY + d)
+	ctx.lineTo(centerX + lineSize, centerY + d)
+	ctx.moveTo(centerX + d, centerY - lineSize)
+	ctx.lineTo(centerX + d, centerY + lineSize)
+	ctx.moveTo(centerX - d, centerY - lineSize)
+	ctx.lineTo(centerX - d, centerY + lineSize)
+	ctx.stroke()
+}
+
 function drawCoordinate() {
 	try {
-		const r = getCorrectR()
-		const noR = getCheckedValue('r') === null
-		let R = noR ? 'R' : r
-		let halfR = noR ? 'R/2' : r / 2
-		const scale = pxPerWidthR(r)
+		const rs = getCorrectRs()
+		const maxR = rs.length > 0 ? Math.max(...rs) : 5
+		const scale = pxPerWidthR(maxR)
 		ctx.clearRect(0, 0, canvas.width, canvas.height)
 
 		ctx.strokeStyle = blueCol
 		ctx.fillStyle = blueCol
-		ctx.beginPath()
-		ctx.moveTo(centerX, centerY)
-		ctx.arc(centerX, centerY, r * scale, 1.5 * Math.PI, 2 * Math.PI)
-		ctx.closePath()
-
-		ctx.rect(centerX - (r / 2) * scale, centerY - r * scale, (r / 2) * scale, r * scale)
-
-		ctx.moveTo(centerX, centerY)
-		ctx.lineTo(centerX - (r / 2) * scale, centerY)
-		ctx.lineTo(centerX, centerY + r * scale)
-		ctx.closePath()
-		ctx.fill()
-		ctx.stroke()
+		ctx.lineWidth = 1
+		if (rs.length === 0) {
+			drawArea(5, scale)
+		} else {
+			for (const r of rs) {
+				drawArea(r, scale)
+			}
+		}
 
 		ctx.strokeStyle = '#000000'
 		ctx.lineWidth = 1
@@ -93,44 +137,17 @@ function drawCoordinate() {
 		ctx.fillText('y', centerX + 4, 10)
 		ctx.fillText('x', canvas.width - 10, centerY - 10)
 
-		ctx.fillText(`${R}`, centerX + 4, centerY - Math.abs(r) * scale)
-		ctx.fillText(`${halfR}`, centerX + 4, centerY - Math.abs(r) * scale * 0.5)
-
-		ctx.fillText(`-${R}`, centerX + 4, centerY + Math.abs(r) * scale)
-		ctx.fillText(`-${halfR}`, centerX + 4, centerY + Math.abs(r) * scale * 0.5)
-
-		ctx.fillText(`${R}`, centerX + Math.abs(r) * scale, centerY - 10)
-		ctx.fillText(`${halfR}`, centerX + Math.abs(r) * scale * 0.5, centerY - 10)
-
-		ctx.fillText(`-${R}`, centerX - Math.abs(r) * scale, centerY - 10)
-		ctx.fillText(`-${halfR}`, centerX - Math.abs(r) * scale * 0.5, centerY - 10)
-
-		const lineSize = 5
-		ctx.beginPath()
-		ctx.moveTo(centerX - lineSize, centerY - Math.abs(r) * scale)
-		ctx.lineTo(centerX + lineSize, centerY - Math.abs(r) * scale)
-
-		ctx.moveTo(centerX - lineSize, centerY - Math.abs(r) * scale * 0.5)
-		ctx.lineTo(centerX + lineSize, centerY - Math.abs(r) * scale * 0.5)
-
-		ctx.moveTo(centerX - lineSize, centerY + Math.abs(r) * scale)
-		ctx.lineTo(centerX + lineSize, centerY + Math.abs(r) * scale)
-
-		ctx.moveTo(centerX - lineSize, centerY + Math.abs(r) * scale * 0.5)
-		ctx.lineTo(centerX + lineSize, centerY + Math.abs(r) * scale * 0.5)
-
-		ctx.moveTo(centerX + Math.abs(r) * scale, centerY - lineSize)
-		ctx.lineTo(centerX + Math.abs(r) * scale, centerY + lineSize)
-
-		ctx.moveTo(centerX + Math.abs(r) * scale * 0.5, centerY - lineSize)
-		ctx.lineTo(centerX + Math.abs(r) * scale * 0.5, centerY + lineSize)
-
-		ctx.moveTo(centerX - Math.abs(r) * scale, centerY - lineSize)
-		ctx.lineTo(centerX - Math.abs(r) * scale, centerY + lineSize)
-
-		ctx.moveTo(centerX - Math.abs(r) * scale * 0.5, centerY - lineSize)
-		ctx.lineTo(centerX - Math.abs(r) * scale * 0.5, centerY + lineSize)
-		ctx.stroke()
+		if (rs.length === 0) {
+			drawMarks(5, 'R', scale)
+			drawMarks(2.5, 'R/2', scale)
+		} else if (rs.length === 1) {
+			drawMarks(rs[0], rs[0], scale)
+			drawMarks(rs[0] / 2, rs[0] / 2, scale)
+		} else {
+			for (const r of rs) {
+				drawMarks(r, r, scale)
+			}
+		}
 
 		const arrowSize = 5
 		ctx.beginPath()
@@ -146,6 +163,14 @@ function drawCoordinate() {
 		ctx.lineTo(centerX + arrowSize, arrowSize)
 		ctx.closePath()
 		ctx.fill()
+
+		const points = []
+		for (const point of resultsCheckedObjects) {
+			if (rs.includes(point.r)) {
+				points.push(point)
+			}
+		}
+		drawPoints(points, maxR)
 	} catch (err) {
 		console.error('Ошибка:', err)
 	}
@@ -169,17 +194,16 @@ function validateForms() {
 		flag = false
 	}
 
-	const checkedR = document.querySelectorAll('input[name="r"]:checked')
-	const R = getCheckedValue('r')
-	if (checkedR.length === 0) {
-		showError('Выберите значение R', errorR)
+	const R = getCheckedValues('r')
+	if (R.length === 0) {
+		showError('Выберите хотя бы одно значение R', errorR)
 		flag = false
-	} else if (checkedR.length > 1) {
-		showError('Выберите только одно значение R', errorR)
-		flag = false
-	} else if (!correctR.includes(R)) {
-		showError(`Некорректное значение R: ${R}`, errorR)
-		flag = false
+	}
+	for (const r of R) {
+		if (!correctR.includes(r)) {
+			showError(`Некорректное значение R: ${r}`, errorR)
+			flag = false
+		}
 	}
 	if (!flag) {
 		return null
@@ -241,6 +265,7 @@ function setResults(results) {
 	resultsCheckedObjects = results
 	saveResultsLocalSt()
 	showResults()
+	drawCoordinate()
 }
 
 function showResults() {
@@ -268,18 +293,19 @@ forms.addEventListener('submit', async function (event) {
 	const params = validateForms()
 	if (!params) return
 
+	const body = new URLSearchParams({ x: params.x, y: params.y })
+	for (const r of params.r) {
+		body.append('r', r)
+	}
+
 	submitButton.disabled = true
 	try {
-		const data = await sendRequest('POST', params)
+		const data = await sendRequest('POST', body)
 		if (!data.results) {
 			showServerErrors(data)
 			return
 		}
 		setResults(data.results)
-
-		const last = resultsCheckedObjects[0]
-		drawCoordinate()
-		drawPoint(last.x, last.y, last.r, last.hit)
 	} catch (err) {
 		showError(err.message, errorServer)
 	} finally {
@@ -287,37 +313,46 @@ forms.addEventListener('submit', async function (event) {
 	}
 })
 
-function drawPoint(x, y, r, isHit) {
-	const X = XtoCanvas(x, r)
-	const Y = YtoCanvas(y, r)
+function drawPoint(x, y, scaleR, isHit, radius) {
+	const X = XtoCanvas(x, scaleR)
+	const Y = YtoCanvas(y, scaleR)
 
 	ctx.beginPath()
 	ctx.strokeStyle = 'black'
-	ctx.lineWidth = Math.max(1, 0.02 * pxPerWidthR(r))
-	ctx.arc(X, Y, Math.max(3, 0.1 * pxPerWidthR(r)), 0, Math.PI * 2)
+	ctx.lineWidth = 1
+	ctx.arc(X, Y, radius, 0, Math.PI * 2)
 	ctx.fillStyle = isHit ? '#00ff15' : '#ff0000'
 	ctx.fill()
 	ctx.stroke()
 }
 
-function ChangeR() {
-	const checkedR = document.querySelectorAll('input[name="r"]:checked')
-	if (checkedR.length > 1) {
-		showError('Выберите только одно значение R', errorR)
-	} else {
-		hideError(errorR)
+function drawPoints(points, scaleR) {
+	const pointsByPosition = new Map()
+	for (const point of points) {
+		const position = `${point.x},${point.y}`
+		if (!pointsByPosition.has(position)) {
+			pointsByPosition.set(position, new Map())
+		}
+		pointsByPosition.get(position).set(point.r, point)
 	}
-	drawCoordinate()
+
+	for (const pointsByR of pointsByPosition.values()) {
+		const sorted = [...pointsByR.values()].sort((a, b) => b.r - a.r)
+		for (let i = 0; i < sorted.length; i++) {
+			const radius = 4 + 3 * (sorted.length - 1 - i)
+			drawPoint(sorted[i].x, sorted[i].y, scaleR, sorted[i].hit, radius)
+		}
+	}
 }
 
 for (const checkbox of checkboxesR) {
-	checkbox.addEventListener('change', ChangeR)
+	checkbox.addEventListener('change', drawCoordinate)
 }
 
 document.addEventListener('DOMContentLoaded', async function () {
-	drawCoordinate()
 	loadResults()
 	showResults()
+	drawCoordinate()
 	try {
 		const data = await sendRequest('GET')
 		if (data.results) {
@@ -339,9 +374,7 @@ document.getElementById('clearButton').addEventListener('click', async function 
 		setResults(data.results)
 	} catch (err) {
 		showError(err.message, errorServer)
-		return
 	}
-	drawCoordinate()
 })
 
 function showError(errStr, elem) {
